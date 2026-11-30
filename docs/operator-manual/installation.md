@@ -33,6 +33,36 @@ Chart доступен в каталоге `gator-dashboard/charts/gator-dashboa
 
 ## 1. Проверьте кластер
 
+### Отдельная лабораторная ВМ и доступ администратора
+
+При создании отдельной VM используйте чистый образ ОС.
+Размер CPU/RAM и дисков задаётся инфраструктурой; установка Dashboard начинается
+после появления готового Kubernetes API.
+
+В Terraform-комплекте `gator-infrastructure` для новой VCD VM можно добавить
+`additional_sudo_users` к её записи в `nodes` файла `vcd.tfvars.json`:
+
+```json
+{
+  "additional_sudo_users": {
+    "developer": ["ssh-ed25519 REPLACE_WITH_BASE64_PUBLIC_KEY developer@workstation"]
+  }
+}
+```
+
+Замените строку целиком своим публичным ключом. Cloud-init создаёт отдельного
+пользователя с заблокированным паролем, SSH key authentication и passwordless
+sudo. Служебная учётная запись управления сохраняется. Приватный ключ хранится
+у пользователя и на VM не передаётся. Поле предназначено для первого старта;
+на работающей VM изменение guest properties не обновляет authorized_keys.
+
+После создания проверьте доступ по SSH с приватным ключом соответствующего
+пользователя и выполните `sudo -n id -u`: ожидается `0`. Дополнительный data disk
+должен иметь постоянный mount по UUID; проверьте его после reboot. Настройте
+ротацию журналов ОС по объёму до установки компонентов.
+
+### Проверка Kubernetes API
+
 ```sh
 oc config get-contexts
 GATOR_CONTEXT='my-cluster-admin'
