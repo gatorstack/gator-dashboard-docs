@@ -178,3 +178,16 @@ Pod можно удалять отдельно от работающих; Action
 Одновременно устраните источник потока сообщений: например, повторные OOM
 оператора истории и ошибки обращений API server к его недоступному webhook.
 Ротация ограничивает журналы, но не исправляет такой отказ.
+
+## Kafka Entity Operator перезапускается при запуске
+
+Сравните startup/liveness events, логи и фактическое CPU time JVM. Если health
+listener ещё не открылся, а JVM не получает времени CPU, задайте requests для
+Topic/User Operator и ограничьте память JVM через container memory limit.
+В профиле logging это `kafka.entityOperator.topicOperator.resources` и
+`kafka.entityOperator.userOperator.resources`. Например, study резервирует
+`100m` CPU и `128Mi` RAM каждому, с memory limit `512Mi`; User Operator получает
+`livenessProbe.initialDelaySeconds: 120`. Readiness продолжает проверять реальное
+состояние. Изменение Entity Operator не требует смены broker version или PVC.
+Проверьте observedGeneration Kafka и готовность обоих контейнеров; один лишь
+запущенный процесс Strimzi не доказывает, что профиль уже применён.
