@@ -20,7 +20,7 @@ kubectl --context "$GATOR_CONTEXT" -n gator-dashboard get product rabbitmq
 
 ## Доступ к секрету
 
-Назначьте продуктовую роль в namespace проекта. Для выдачи credentials укажите точное имя из `status.connectionSecretRef.name`, а субъектом сделайте группу пользователей проекта. Замените `default-user-secret` и `project-app-admins` действующими значениями.
+Назначьте продуктовую роль в namespace проекта. Для выдачи credentials и доверенного CA укажите точные имена Secret, дочернего RabbitmqCluster и ConfigMap из `status.connectionSecretRef.name`, `status.brokerRef.name` и `status.caConfigMapName`. Замените примеры имён и группу `project-app-admins` действующими значениями.
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -32,6 +32,14 @@ rules:
 - apiGroups: ['']
   resources: [secrets]
   resourceNames: [default-user-secret]
+  verbs: [get]
+- apiGroups: [rabbitmq.com]
+  resources: [rabbitmqclusters]
+  resourceNames: [broker-name]
+  verbs: [get]
+- apiGroups: ['']
+  resources: [configmaps]
+  resourceNames: [broker-ca]
   verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
