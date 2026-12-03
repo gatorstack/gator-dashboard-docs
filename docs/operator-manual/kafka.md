@@ -1,58 +1,45 @@
-# Установка Managed Kafka
+# Установка Managed Kafka на OpenStack
 
 Managed Kafka поставляется из отдельного приватного репозитория
-`gatorstack/gator-kafka`. Нужны Kubernetes 1.32+, Crossplane 2.x,
-установленный каталог Gator Dashboard и Strimzi 1.3.0 с API
-`kafka.strimzi.io/v1`. Разрешите Strimzi наблюдать namespaces проектов.
+`gatorstack/gator-kafka`. Для установки нужны Kubernetes 1.32+, Crossplane 2.x,
+CRD каталога Gator Dashboard и провайдеры Crossplane OpenStack, Kubernetes
+и Ansible. В каждом разрешённом проекте должен быть настроен региональный
+`ProviderConfig` с OpenStack application credential. Образ машин должен
+использовать Ubuntu 24.04 и публиковать SSH host keys в консоль Nova через
+cloud-init.
 
-Установите Helm-чарт из полученного комплекта в namespace каталога Dashboard:
+Укажите в values защищённый namespace, поддерживаемые регионы и зоны,
+разрешённые флейворы, публичную сеть для управляющих Floating IP и CIDR
+оператора. Флейворы должны быть опубликованы в каталоге Compute. Параметры
+`composition.kubernetesServiceAccount` и `composition.secretReaders`
+должны соответствовать ServiceAccount уже установленных провайдеров.
+
+Настройте право чтения приватного образа контроллера через
+`controller.imagePullSecrets`. Установите чарт в namespace каталога Dashboard.
 
 ```sh
-helm upgrade --install gator-kafka ./chart \
+helm upgrade --install gator-kafka ./gator-kafka-0.2.0.tgz \
   --kube-context "$GATOR_CONTEXT" --namespace gator-dashboard \
-  --values kafka-values.yaml
-
+  --values kafka-values.yaml --wait
 kubectl --context "$GATOR_CONTEXT" wait xrd/kafkaclusters.kafka.gatorstack.dev \
   --for=condition=Established --timeout=2m
-kubectl --context "$GATOR_CONTEXT" wait \
-  function/gator-kafka-go-templating function/gator-kafka-auto-ready \
-  --for=condition=Healthy --timeout=3m
 ```
 
-Пример `kafka-values.yaml`:
-
-```yaml
-storageClasses: [network-ssd]
-projectNamespaces: [data-platform]
-zones: [zone-a, zone-b, zone-c]
-spreadAcrossHosts: true
-allowPublicAccess: false
-```
-
-Укажите существующие StorageClass. `zones` должны совпадать с метками
-`topology.kubernetes.io/zone` на Kubernetes-узлах. Каждый Kafka node pool
-раскладывается по разным хостам при `spreadAcrossHosts: true`. Для установки
-с несколькими операторами Strimzi используйте непересекающиеся namespaces.
-Если второй оператор установлен с `createGlobalResources=false`, укажите его
-namespace в `strimziSharedOperatorNamespace`. Чарт свяжет его ServiceAccount
-с общими ClusterRole Strimzi.
-
-Если платформа выдаёт внешний IP, открывайте `allowPublicAccess` только после
-проверки `loadBalancerSourceRanges` как для bootstrap, так и для каждого
-брокера. Для внутренней изоляции нужен CNI с поддержкой NetworkPolicy и
-включённая генерация NetworkPolicy в Strimzi.
+Nova создаёт ВМ, Cinder предоставляет boot-тома и место под Kafka, Neutron
+подключает выбранные подсети. Для управления через Ansible каждой ВМ выделяется
+Floating IP с SSH-доступом из доверенных сетей платформы. Публикация брокерского
+listener управляется отдельно, через `allowPublicAccess` и CIDR заказа.
 
 Роли `kafka.auditor`, `kafka.viewer`, `kafka.editor` и `kafka.owner`
-назначаются через RoleBinding проекта. Они дают доступ к кластеру и метаданным
-подключения. Выдавайте `get` на два конкретных Secret отдельной Role и
-RoleBinding, если пользователь должен увидеть пароль и CA. Имена Secret
-видны в `KafkaCluster.status.connection`.
+назначаются через RoleBinding проекта. Для раскрытия пароля выдайте `get`
+на конкретный Secret из `KafkaCluster.status.connectionSecretRef.name`.
 
-При диагностике сравните `KafkaCluster.status.conditions` с состоянием
-`Kafka`, `KafkaNodePool`, `KafkaUser` и PVC в namespace проекта. В режиме с
-выделенными KRaft-контроллерами проверьте отдельную группу из трёх контроллеров.
-Окно обслуживания применяется к автоматически планируемой ротации сертификатов.
-Планируйте изменения параметров и ресурсов брокеров отдельно.
+При диагностике смотрите `KafkaCluster.status.conditions`, private
+`KafkaRuntime`, native `InstanceV2`, `PortV2`, `FloatingipV2` и
+`AnsibleRun`. План размещения хранит UID и OpenStack identity выбранных
+ресурсов. Изменение CIDR, числа хостов, дисков или версии выполняется отдельной
+процедурой, поскольку в 0.2 эти параметры закреплены при заказе.
 
-Версия 0.1 поддерживает KRaft. Для Schema Registry, Kafka REST API, Kafka UI
-и автоматического увеличения дисков нужны отдельные компоненты.
+Миграция данных Kafka из чарта 0.1 на Strimzi требует отдельной процедуры.
+Чарт 0.2 проверяет тип существующего XRD при установке. Перед переносом
+существующих заказов согласуйте сохранение данных средствами Kafka.
