@@ -9,7 +9,8 @@
 | Репозиторий gatorstack | Назначение |
 | --- | --- |
 | gator-dashboard | Консоль, generic API/CRD, IAM, chart установки |
-| gator-products | Папка и chart каждого продукта, provider integrations |
+| gator-products | Helm-пакеты продуктов и provider integrations |
+| gator-kafka | Отдельный Helm-пакет Managed Kafka |
 | gator-dex | Dex с Kubernetes User/Group и локальной аутентификацией |
 | gator-openstack-storage | Самостоятельный Cinder snapshot mini-оператор |
 | gator-cost | Адаптер учёта CR и конфигурация биллинга |
@@ -45,7 +46,8 @@ Namespace должен совпадать с namespace каталога конс
 
 `providers/openstack/chart` поставляет подключения, каталоги и адаптер VPC.
 Его установите по руководствам [Compute](iaas.md) и [сетей Compute](vpc.md). Оператор снимков
-устанавливается из отдельного репозитория. Наличие JSON Schema не заменяет
+устанавливается из отдельного репозитория. [Managed Kafka](kafka.md) также
+имеет собственный Helm release. Наличие JSON Schema не заменяет
 установку соответствующего Crossplane provider или оператора.
 
 ## Настроить главную
