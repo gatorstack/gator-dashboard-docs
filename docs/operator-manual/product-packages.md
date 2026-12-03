@@ -9,7 +9,8 @@
 | Репозиторий gatorstack | Назначение |
 | --- | --- |
 | gator-dashboard | Консоль, generic API/CRD, IAM, chart установки |
-| gator-products | Папка и chart каждого продукта, provider integrations |
+| gator-products | Общая библиотека и пакеты остальных продуктов |
+| gator-compute | Самостоятельный Compute chart и OpenStack integration |
 | gator-dex | Dex с Kubernetes User/Group и локальной аутентификацией |
 | gator-openstack-storage | Самостоятельный Cinder snapshot mini-оператор |
 | gator-cost | Адаптер учёта CR и конфигурация биллинга |
@@ -21,32 +22,24 @@
 
 ## Установить пакет
 
-Сначала установите [консоль](installation.md). В каталоге `gator-products`
-находятся работающие пакеты `products/home`, `products/iaas` и другие сервисы.
-Compute (`products/iaas`) включает весь сетевой каталог прежнего VPC;
-отдельного VPC chart больше нет.
-Также доступен [Балансировщик L4](loadbalancer.md): namespaced XRD, Octavia,
-целевые группы и резервирование адресов.
-Каждый имеет собственный `chart/` и values. Выполните из этого репозитория:
+Сначала установите [консоль](installation.md) и API выбранного провайдера.
+Compute устанавливается из самостоятельного приватного репозитория
+[gatorstack/gator-compute](https://github.com/gatorstack/gator-compute).
+Он включает вычисления, хранение и весь бывший VPC. Остальные пакеты находятся
+в gator-products. Подробные prerequisites и values — в [установке Compute](iaas.md#самостоятельная-установка-compute).
 
 ```sh
-helm dependency build --skip-refresh products/home/chart
-helm upgrade --install gator-product-home products/home/chart \
-  --kube-context "$GATOR_CONTEXT" -n gator-dashboard --wait
-helm dependency build --skip-refresh products/iaas/chart
-helm upgrade --install gator-product-iaas products/iaas/chart \
-  --kube-context "$GATOR_CONTEXT" -n gator-dashboard --wait
+helm dependency build --skip-refresh charts/gator-compute
+helm package charts/gator-compute
+helm upgrade --install gator-compute ./gator-compute-0.5.0.tgz \
+  --kube-context "$GATOR_CONTEXT" --namespace gator-dashboard \
+  -f compute-values.yaml --wait
 ```
 
-Namespace должен совпадать с namespace каталога консоли. Один объект каталога
-не должен одновременно принадлежать нескольким Helm releases. Для обновления
-существующей установки сохраните имена Product, страниц, ресурсов и release.
-Удаление пакета каталога не удаляет ранее созданные инфраструктурные CR.
-
-`providers/openstack/chart` поставляет подключения, каталоги и адаптер VPC.
-Его установите по руководствам [Compute](iaas.md) и [сетей Compute](vpc.md). Оператор снимков
-устанавливается из отдельного репозитория. Наличие JSON Schema не заменяет
-установку соответствующего Crossplane provider или оператора.
+Chart содержит vendored generic библиотеку и устанавливается без соседних
+checkout. OpenStack integration — charts/gator-openstack в том же комплекте;
+providers и оператор снимков устанавливаются отдельно. При переносе из старого
+umbrella сначала выполните [передачу ownership](upgrading.md#выделение-compute-в-отдельный-release).
 
 ## Настроить главную
 

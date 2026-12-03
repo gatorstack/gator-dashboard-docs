@@ -103,7 +103,7 @@ defaultCIDRs должно совпадать с числом зон. Это ша
 Значения credentials не передаются в Helm values.
 
 ```sh
-helm upgrade --install gator-openstack providers/openstack/chart \
+helm upgrade --install gator-openstack charts/gator-openstack \
   --kubeconfig "$KUBECONFIG" -n crossplane-system \
   -f openstack-values.yaml --wait
 oc --kubeconfig "$KUBECONFIG" -n gator-iaas-catalog get deployment iaas-vpc-adapter

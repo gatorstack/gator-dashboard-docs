@@ -16,6 +16,47 @@
 `ProductPage`. Одна сущность соответствует одному основному CR. Для VM, диска и ключа это штатный managed resource Crossplane;
 для снимков используется отдельно устанавливаемый мини-оператор.
 
+## Самостоятельная установка Compute
+
+Compute поставляется из [gatorstack/gator-compute](https://github.com/gatorstack/gator-compute).
+У него собственный chart `charts/gator-compute` и release `gator-compute`;
+Product ID остаётся `iaas`. Обновление каталога не требует пересборки Dashboard.
+
+До установки нужны Dashboard CRD, Crossplane с namespaced OpenStack managed
+resources, подключённые ProviderConfig и snapshot API из gator-openstack-storage.
+[Интеграцию OpenStack](#зависимости-и-установка) устанавливайте отдельным chart
+`charts/gator-openstack` из того же комплекта. Credentials хранятся в Secret.
+
+Пример `compute-values.yaml`:
+
+```yaml
+clouds: [my-region-a, my-region-b]
+catalogNamespace: my-compute-catalog
+billing:
+  enabled: false
+monitoring:
+  enabled: false
+```
+
+Имена clouds должны совпадать с ProviderConfig интеграции, namespace — с её
+catalogNamespace. Они подставляются в JSON Schema продукта; ядро не знает имён
+регионов. Типы дисков, образы и flavors продолжают читаться через GVK lookup.
+При включении биллинга нужен Cost API и явный billing.projectNamespaces;
+при включении мониторинга — его API, sources, regions и backend.
+
+```sh
+helm package charts/gator-compute
+helm upgrade --install gator-compute ./gator-compute-0.5.0.tgz \
+  --kube-context "$GATOR_CONTEXT" --namespace gator-dashboard \
+  -f compute-values.yaml --wait
+```
+
+Упакованный chart содержит generic библиотеку и не обращается к соседнему
+checkout. Для существующей установки из umbrella сначала выполните
+[передачу ownership](upgrading.md#выделение-compute-в-отдельный-release).
+Удаление каталога не удаляет клиентские заказы; удаление provider APIs или
+операторов до завершения их finalizers требует отдельного плана.
+
 ## Консоль виртуальной машины
 
 В карточке ВМ выберите вкладку **Консоль**: VNC откроется автоматически внутри
@@ -381,7 +422,7 @@ iaas:
 
 ```sh
 oc --kubeconfig "$KUBECONFIG" config view --minify -o jsonpath='{.clusters[0].cluster.server}'
-helm upgrade --install gator-openstack providers/openstack/chart \
+helm upgrade --install gator-openstack charts/gator-openstack \
   --kubeconfig "$KUBECONFIG" --namespace crossplane-system \
   -f openstack-values.yaml --wait
 ```
@@ -412,8 +453,8 @@ namespace заказа: namespaced ProviderConfig другого проекта 
 пересоздавать VM или SSH-ключ для устранения этой ошибки не нужно.
 
 Product, ProductResource и ProductPage поставляются через `catalog.products`,
-`catalog.resources` и `catalog.pages` отдельного chart products/iaas/chart
-из репозитория gator-products. Массивы Helm заменяются
+`catalog.resources` и `catalog.pages` отдельного chart charts/gator-compute
+из репозитория gator-compute. Массивы Helm заменяются
 целиком: сохраняйте ранее установленные элементы каталога при добавлении IaaS.
 При обновлении сначала примените CRD из комплекта Dashboard: Helm сам не
 обновляет существующие CRD из директории crds.
