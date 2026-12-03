@@ -146,6 +146,18 @@ actor/diff/результаты, replay и межпроектный RBAC. Пер
 Chart сам их не удаляет; старые noisy записи не импортируются. Очистка не затрагивает
 Events, Pods, XR, ActionInvocation, Secrets и billing PVC.
 
+Сохраните предыдущие Helm revisions и приватные values/manifest перед переключением.
+Rollback возвращает прежние releases; ClickHouse PVC и legacy CRD сохраняются.
+Study installer по умолчанию использует закреплённые Helm-пакеты, чтобы соседние
+незавершённые изменения каталога не попадали в отдельный выкат истории.
+
+Штатная study-проверка `scripts/verify-history-study.py` создаёт отдельный временный
+проект и отключённый AuditTrail без внешней доставки. Через отдельный ServiceAccount
+она проверяет kubectl create/patch/delete, точного инициатора, diff, подтверждённый
+результат, маскирование чувствительного canary, RBAC и настоящий desktop/mobile UI
+на главной, в аудите и карточке ресурса. Fixtures удаляются после проверки.
+Доказательства сохраняются локально через GATOR_HISTORY_EVIDENCE_DIR, токен не выводится.
+
 `/readyz` проверяет capture config, `/storagez` — CH, `/healthz` — процесс.
 При недоступном CH admission продолжает формировать проекцию, а доставка
 возвращает503 и повторяется. Контролируйте оба readiness сигнала отдельно. Дополнительно наблюдайте
