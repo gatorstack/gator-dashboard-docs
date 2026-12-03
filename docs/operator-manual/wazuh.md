@@ -220,6 +220,17 @@ oc --kubeconfig /secure/kubeconfig -n wazuh get pods,pvc
 Механизмы ротации описаны в [Wazuh global configuration](https://documentation.wazuh.com/current/user-manual/reference/ossec-conf/global.html)
 и [Wazuh index lifecycle management](https://documentation.wazuh.com/current/user-manual/wazuh-indexer-cluster/index-lifecycle-management.html).
 
+### Разовая очистка событий
+
+По явному запросу на полную очистку истории удаляйте через HTTPS API только
+точные имена событийных индексов из allowlist retention. Сохраните security,
+dashboard и state inventory indices. На manager очищайте только native alert
+files; обнуление активного файла сохраняет его inode и открытый writer.
+Filebeat продолжает доставлять новые события, поэтому после очистки событийный
+индекс может появиться снова. Базы `queue/vd` и `queue/vd_updater` содержат данные
+уязвимостей, не историю алертов: они не входят в такую очистку. Не удаляйте PVC,
+agent keys, manager configuration или shard files.
+
 cert-manager продлевает сертификат ingress и внутренние сертификаты. После
 обновления внутренних leaf-сертификатов перезапустите соответствующие workloads,
 чтобы процессы загрузили новые файлы. Сохраняйте CA Secret при восстановлении.
