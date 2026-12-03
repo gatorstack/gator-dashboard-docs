@@ -53,10 +53,12 @@ x-dashboard-overview:
 
 ## Запись и API
 
-GET `/api/projects/{namespace}/operations`: uid, actor, operation, outcome, product,
+GET `/api/projects/{namespace}/operations`: id, uid, actor, operation, outcome, product,
 resource, search, days, limit, continue. Ответ items/continue/retentionDays.
 Сервисный путь `/v1/projects/{namespace}/operations` имеет ту же семантику и
-проверяет caller Kubernetes token. Внутренний changedAfter фильтрует фактическую
+проверяет caller Kubernetes token. Фильтр id выбирает одну операцию внутри
+текущего проекта, в том числе для обновления открытой карточки независимо от
+фильтров списка. Внутренний changedAfter фильтрует фактическую
 запись по RFC3339Nano для incremental consumers.
 
 | Поле | Смысл |
@@ -74,4 +76,6 @@ resource, search, days, limit, continue. Ответ items/continue/retentionDays
 
 Tracking/полные объекты/Secret data в query API не возвращаются. Удалённые ресурсы
 не владеют записью: журнал живёт до CH TTL. Namespace reuse не раскрывает записи
-предыдущего Project UID. Все страницы/фильтры проходят одинаковую авторизацию.
+предыдущего Project UID. Admission закрепляет актуальный UID проекта при запросе,
+поэтому новый проект не ждёт обновления каталога и не получает старую lineage.
+Все страницы/фильтры проходят одинаковую авторизацию.
