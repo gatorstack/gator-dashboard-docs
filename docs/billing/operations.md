@@ -64,6 +64,14 @@ ClickHouse code 241 при Ready API означает, что запросы р�
 query и следующие штатные Jobs. Для восстановления не нужно удалять usage,
 менять epoch или повторно создавать charges/invoices.
 
+Проверяйте размер служебных `system.*_log` отдельно от usage-таблиц OpenMeter.
+При накоплении они сами создают нагрузку merges. `clickhouse.disabledSystemLogs`
+отключает разрешённые диагностические part/metric/profile logs,
+`systemLogRetentionDays` задаёт срок хранения query/error logs. Отключение записи
+не освобождает старые данные: накопленные диагностические таблицы очищаются
+отдельной обслуживающей процедурой. TTL существующих таблиц проверяется отдельно.
+Таблицы usage и финансовую историю эта процедура не затрагивает.
+
 Для чтения native количеств/charges используйте
 [проверенные API-запросы](openmeter.md#чтение-api).
 Не печатайте Secret data, DSN, bearer или конфигурацию OpenMeter с credentials.
