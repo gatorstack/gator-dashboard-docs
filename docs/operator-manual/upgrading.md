@@ -114,3 +114,33 @@ RoleBinding не получают от этого прав на ВМ. При в�
 исходном release, проверьте точный набор и ownership, передайте их целевому
 release и только затем обновляйте Compute и очищайте старый release.
 Безопасность этой процедуры зависит от фактического состояния установки.
+
+
+## Выделение Compute в отдельный release
+
+Актуальная поставка Compute находится в gatorstack/gator-compute. Самостоятельный
+release не должен одновременно владеть объектами прежнего umbrella. Сохраните
+Product/iaas, все страницы, ресурсы, роли и MeteringPolicy под прежними именами.
+Смена пакета не является переносом инфраструктурных заказов на другие GVK.
+
+Порядок перехода:
+
+1. Сравните target manifest с точным набором Compute в установленном release.
+   Допустима только смена Helm ownership; остальные объекты и Secrets неизменны.
+   Зафиксируйте UID каждого переносимого объекта.
+2. Обновите старый release, добавив `helm.sh/resource-policy: keep` только к
+   переносимому набору. Проверьте аннотацию именно в сохранённом Helm manifest.
+3. Обновите старый chart без Compute dependency. Проверьте, что объекты остались
+   с прежними UID, а старый manifest больше их не отслеживает.
+4. Установите chart gator-compute с прежними values и `--take-ownership`.
+   Проверьте единственного владельца и сохранность всех UID. Снимите временный
+   keep там, где он не предусмотрен новым chart.
+5. Проверьте меню, действия, метрики, биллинг и существующие заказы. Следующие
+   обновления Compute выполняйте отдельно от консоли.
+
+Аннотация keep удерживает объект при удалении из release, но оставляет его без
+владельца Helm до adoption. Сама `--take-ownership` не исключает объект из старого
+release. Подробности: [Helm resource policy](https://helm.sh/docs/v3/howto/charts_tips_and_tricks/#tell-helm-not-to-uninstall-a-resource)
+и [Helm ownership](https://docs.helm.sh/docs/v3/topics/advanced/#allow-helm-to-take-ownership-of-existing-resources).
+При ошибке остановитесь на достигнутом этапе и сверяйте inventory; не удаляйте
+release, CRD или клиентские CR ради повтора установки.

@@ -16,6 +16,57 @@
 `ProductPage`. Одна сущность соответствует одному основному CR. Для VM, диска и ключа это штатный managed resource Crossplane;
 для снимков используется отдельно устанавливаемый мини-оператор.
 
+## Самостоятельная установка Compute
+
+Compute поставляется из [gatorstack/gator-compute](https://github.com/gatorstack/gator-compute).
+У него собственный chart `charts/gator-compute` и release `gator-compute`;
+Product ID остаётся `iaas`. Обновление каталога не требует пересборки Dashboard.
+
+До установки нужны Dashboard CRD, Crossplane с namespaced OpenStack managed
+resources, подключённые ProviderConfig и snapshot API из gator-openstack-storage.
+[Интеграцию OpenStack](#зависимости-и-установка) устанавливайте отдельным chart
+`charts/gator-openstack` из того же комплекта. Credentials хранятся в Secret.
+
+Пример `compute-values.yaml`:
+
+```yaml
+clouds: [my-region-a, my-region-b]
+catalogNamespace: my-compute-catalog
+flavorBillingClasses:
+  customer.large: {priceKey: customer-cpu, title: 'CPU · customer'}
+billing:
+  enabled: false
+monitoring:
+  enabled: false
+```
+
+Имена clouds должны совпадать с ProviderConfig интеграции, namespace — с её
+catalogNamespace. Они подставляются в JSON Schema продукта; ядро не знает имён
+регионов. Типы дисков, образы и flavors продолжают читаться через GVK lookup.
+`flavorBillingClasses` сопоставляет точное имя flavor тарифному ключу CPU и
+названию компонента в расчёте. Настройте соответствующий прайс. Helm объединяет
+map: ненужные лабораторные записи удаляются значением `null`. Неклассифицированный
+flavor отклоняется при создании/изменении, чтобы исключить произвольный тариф.
+При включении биллинга нужен Cost API и явный billing.projectNamespaces;
+при включении мониторинга — его API, sources, regions и backend.
+
+```sh
+helm package charts/gator-compute
+helm upgrade --install gator-compute ./gator-compute-0.5.0.tgz \
+  --kube-context "$GATOR_CONTEXT" --namespace gator-dashboard \
+  -f compute-values.yaml --wait
+```
+
+Упакованный chart содержит generic библиотеку и не обращается к соседнему
+checkout. Для существующей установки из umbrella сначала выполните
+[передачу ownership](upgrading.md#выделение-compute-в-отдельный-release).
+Удаление каталога не удаляет клиентские заказы; удаление provider APIs или
+операторов до завершения их finalizers требует отдельного плана.
+
+Текущий каталог использует native managed resources и OpenStack adapters.
+Самостоятельный chart не переводит существующие заказы в Composition XR.
+Такая миграция требует отдельного плана с сохранением внешней identity и данных.
+
 ## Консоль виртуальной машины
 
 В карточке ВМ выберите вкладку **Консоль**: VNC откроется автоматически внутри
@@ -292,6 +343,13 @@ HDD/SSD/NVME — названия предложений, сами по себе
 перезаписывается. Расписания и согласование с приложением внутри VM в этот
 сценарий ручных снимков не входят.
 
+Cinder может запрещать восстановление снимка сразу в другой тип диска, даже
+если оба типа используют общий backend. В таком облаке выбирайте тип исходного
+диска; перенос в другой класс требует отдельно поддерживаемой операции retype.
+Форма пока не фильтрует такую совместимость автоматически. Ошибка провайдера
+отображается в диагностике нового диска; готовность CR снимка не означает,
+что восстановленный диск уже создан.
+
 Установленный пакет provider-openstack не содержит Snapshot MR. Снимки добавляет
 отдельный компонент **gator-openstack-storage** со своим Helm chart и
 `VolumeSnapshot.storage.gatorstack.dev/v1alpha1`. Это собственный CRD мини-оператора,
@@ -381,7 +439,7 @@ iaas:
 
 ```sh
 oc --kubeconfig "$KUBECONFIG" config view --minify -o jsonpath='{.clusters[0].cluster.server}'
-helm upgrade --install gator-openstack providers/openstack/chart \
+helm upgrade --install gator-openstack charts/gator-openstack \
   --kubeconfig "$KUBECONFIG" --namespace crossplane-system \
   -f openstack-values.yaml --wait
 ```
@@ -412,8 +470,8 @@ namespace заказа: namespaced ProviderConfig другого проекта 
 пересоздавать VM или SSH-ключ для устранения этой ошибки не нужно.
 
 Product, ProductResource и ProductPage поставляются через `catalog.products`,
-`catalog.resources` и `catalog.pages` отдельного chart products/iaas/chart
-из репозитория gator-products. Массивы Helm заменяются
+`catalog.resources` и `catalog.pages` отдельного chart charts/gator-compute
+из репозитория gator-compute. Массивы Helm заменяются
 целиком: сохраняйте ранее установленные элементы каталога при добавлении IaaS.
 При обновлении сначала примените CRD из комплекта Dashboard: Helm сам не
 обновляет существующие CRD из директории crds.
@@ -503,6 +561,13 @@ conditions Crossplane, а не историю операций. Не добав�
 
 При ошибке окно сохраняет ввод. Пока запрос выполняется, повторное подтверждение
 недоступно. Отмена и крестик закрывают окно без изменения ресурса.
+
+Если свободный диск не появляется при подключении, проверьте его готовность,
+регион, зону и наблюдаемую фазу `storage.gatorstack.dev/phase`. Observer публикует
+её из Cinder. Его этапы наблюдения образов, дисков и правил безопасности
+изолированы: сбой одного этапа не должен блокировать остальные. Обогащение
+иконками пропускает защищённые и Observe-only проекции заказов. Не расширяйте
+их права записи для устранения ошибки чтения каталога.
 
 ### Каталог образов и форма заказа
 
