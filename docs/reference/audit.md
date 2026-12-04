@@ -74,7 +74,7 @@ Crossplane `Ready=True` отражает готовность composed state д�
 | `actor`, `actor_type` | Нативный субъект, user/service_account |
 | `namespace`, `namespace_uid`, `project_uid` | Подтверждённая проектная принадлежность |
 | `resource`, `resource_uid` | Цель действия; UID, если источник его предоставляет |
-| `outcome`, `http_status` | Принятие/отказ/неопределённость и код API |
+| `outcome`, `http_status` | API-исход (Kubernetes/S3) либо статус XR (console) и отдельный код API |
 | `request_id`, `source_ip`, `user_agent` | Доступные исходные метаданные |
 | `trail_uid`, `trail_name` | Identity доставляющего трейла |
 | `_time`, `_msg`, `gator_source` | Поля проектного логирования; source=`cloud-audit` |
@@ -106,8 +106,9 @@ x-dashboard-logging:
 показывает набор переключателей. `items.x-dashboard-enumLabels` задаёт подписи,
 а `minItems`/`uniqueItems` остаются обычной JSON Schema валидацией.
 
-В режиме History Webhook источник console ждёт подтверждённого API-кода и
-Dashboard context marker. Native-only HistoryRecord не считается действием
-консоли. Изменение resource outcome в истории не меняет исход API в аудите.
+Selector console экспортирует основные XR операции через history query API:
+как UI, так и kubectl. Outcome берётся из результата XR; HTTP apiCode сохраняется
+отдельно. Новый статус даёт отдельный идемпотентный event ID. HistoryRecord и
+Dashboard context marker больше не используются.
 Kubernetes event ID учитывает серверное время начала/завершения запроса и цель,
 поэтому повторный клиентский Audit-ID не схлопывает разные запросы.

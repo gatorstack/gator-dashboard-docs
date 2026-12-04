@@ -106,10 +106,11 @@ rbac:
 
 ## История действий
 
-`history.enabled` включает producer Dashboard (по умолчанию false).
-`history.policyRef` выбирает HistoryPolicy (по умолчанию dashboard).
-Оператор и его chart устанавливаются отдельно; параметры описаны в
-[руководстве Gator History](../operator-manual/history.md).
+`history.enabled` включает read-only proxy нового журнала, default false.
+`history.endpoint` — trusted query service Gator History. Он обязателен при
+включении; mode/policyRef и привилегированный Kubernetes writer удалены.
+Хранилище ClickHouse устанавливается отдельным chart; см.
+[руководство](../operator-manual/history.md).
 
 ## Списки данных
 

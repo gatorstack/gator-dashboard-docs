@@ -75,9 +75,13 @@ helm upgrade --install gator-audit-catalog products/audit/chart \
 
 ## Источники
 
-**Консоль.** Runtime читает HistoryRecord и экспортирует только безопасную
-метаинформацию действия. После рестарта возможна повторная публикация записей
-за последние сутки; стабильный event ID позволяет устранить повторы.
+**Операции XR (selector console).** Runtime читает ClickHouse-backed history query
+API с собственным Kubernetes token и актуальным Project UID. Включает UI и kubectl,
+сохраняет реального инициатора и статус XR. Начальный replay — последние сутки,
+далее incremental с перекрытием 5 минут; стабильный ID операции/outcome устраняет
+повторы. После простоя более суток недоставленные операции могут быть вне replay;
+полный Kubernetes security audit остаётся независимым источником. Адрес задаётся
+historyURL в chart runtime, по умолчанию http://gator-history.gator-history.svc:8080.
 
 **Kubernetes.** Настройте нативный audit backend API server с уровнем `Metadata`,
 пропуском `RequestReceived`, ограниченной ротацией и закрытым доступом к файлам.

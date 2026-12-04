@@ -123,8 +123,9 @@ taint. При остановке ingress одновременно становя
 Размер файла не равен объёму действующих объектов. Проверяйте `PRAGMA page_size`,
 `page_count` и `freelist_count` через read-only соединение: живые страницы занимают
 `(page_count - freelist_count) * page_size`, остальные страницы переиспользуются
-SQLite, но без vacuum могут продолжать занимать filesystem. HistoryRecord входит
-в эту базу; удаление его через API само по себе не гарантирует уменьшения файла.
+SQLite, но без vacuum могут продолжать занимать filesystem. Legacy HistoryRecord старых установок мог входить
+в эту базу; его удаление через API не гарантирует уменьшения файла. Новая история
+XR хранится отдельно в ClickHouse.
 
 Уплотнение выполняйте в согласованное окно с остановленным K3s. Сохраните
 проверенную логическую копию базы и server token на другом filesystem с доступом
@@ -139,8 +140,8 @@ SQLite `auto_vacuum=FULL` возвращает свободные страниц
 [SQLite VACUUM](https://www.sqlite.org/lang_vacuum.html) и
 [auto_vacuum](https://www.sqlite.org/pragma.html#pragma_auto_vacuum).
 
-Очистка HistoryRecord и Kubernetes Events — отдельное удаление пользовательской
-истории, выполняемое только по явному запросу через Kubernetes API. Завершённые
+Удаление legacy history CRDs и Kubernetes Events — разные операции,
+выполняемые только по явному запросу через Kubernetes API. Завершённые
 Pod можно удалять отдельно от работающих; ActionInvocation, XR, Secrets и PVC
 в такую очистку не входят. После уплотнения проверьте фактический размер файла,
 а после запуска — автоматическое снятие DiskPressure и готовность приложений.
