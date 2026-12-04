@@ -148,6 +148,11 @@ Events, Pods, XR, ActionInvocation, Secrets и billing PVC.
 
 Сохраните предыдущие Helm revisions и приватные values/manifest перед переключением.
 Rollback возвращает прежние releases; ClickHouse PVC и legacy CRD сохраняются.
+После выделения продукта в самостоятельный release выбирайте revision консоли
+после detach: откат на старый umbrella с этим продуктом вернёт прежнюю ownership.
+Compute обновляется и откатывается только в собственном gator-compute release;
+его каталожные UID должны оставаться прежними. Проверяйте отсутствие пересечения
+рендера консоли с inventory самостоятельного release перед upgrade и rollback.
 Study installer по умолчанию использует закреплённые Helm-пакеты, чтобы соседние
 незавершённые изменения каталога не попадали в отдельный выкат истории.
 
