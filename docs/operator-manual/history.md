@@ -153,6 +153,9 @@ Rollback возвращает прежние releases; ClickHouse PVC и legacy 
 Compute обновляется и откатывается только в собственном gator-compute release;
 его каталожные UID должны оставаться прежними. Проверяйте отсутствие пересечения
 рендера консоли с inventory самостоятельного release перед upgrade и rollback.
+Откатывайте совместимый комплект: сначала каталоги к сохранённым revisions, затем
+Dashboard, Audit runtime и History. Новый Dashboard принимает прежнее имя renderer;
+старому Dashboard нужны прежние каталоги и API. ClickHouse PVC при этом сохраняется.
 Study installer по умолчанию использует закреплённые Helm-пакеты, чтобы соседние
 незавершённые изменения каталога не попадали в отдельный выкат истории.
 
