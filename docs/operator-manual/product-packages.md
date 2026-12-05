@@ -107,3 +107,5 @@ resource или отдельный оператор. Полный Gated/Operatio
 ключи и права на конкретные бакеты. Подготовка backend-подключений и границы
 доступа находятся в `providers/radosgw/`. См. [установку S3](s3.md) и
 [руководство пользователя](../user-guide/s3.md).
+
+Managed RabbitMQ устанавливается самостоятельным Helm-чартом в DBaaS. Один `RabbitMQCluster` задаёт заказ, а Crossplane Composition создаёт OpenStack VM и запускает bootstrap RabbitMQ через Ansible. [Установка Managed RabbitMQ](rabbitmq.md)
