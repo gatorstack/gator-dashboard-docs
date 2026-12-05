@@ -2,6 +2,8 @@
 
 Подготовьте Kubernetes с Crossplane 2.4+, Gator Dashboard и поставщиками OpenStack, Kubernetes Object и AnsibleRun. Neutron должен поддерживать перенаправление портов Floating IP. Проверьте Nova AZ, Ubuntu cloud image и Cinder types в каждом регионе. Для Cluster нужны три доступные AZ и готовые подсети одной проектной VPC. VM нужен утверждённый исходящий доступ к репозиториям Ubuntu и к реестру образов RabbitMQ.
 
+Для режима **Из списка** проект должен видеть зарезервированные адреса Compute. Адрес должен быть свободен и принадлежать внешнему пулу региона, указанному в профиле. Учетным данным проектного ProviderConfig нужен доступ к чтению адреса и списка его перенаправлений в Neutron. Заказ создаёт правило TCP 5671 на выбранном IP. Правило удаляется вместе с заказом, адрес освобождается для повторного использования.
+
 Получите отдельный Helm-архив Managed RabbitMQ и укажите профиль установки. Профиль перечисляет допущенные `projectNamespaces`, namespaced ProviderConfig региона, Ubuntu image, сеть Floating IP, зоны и разрешённые для виртуальных машин flavor IDs. Параметр `controller.image` указывает на образ runtime по digest. Для приватного реестра подготовьте pull Secret в служебном namespace и укажите `controller.imagePullSecrets`. Значения `profile.operatorCIDRs` должны содержать реальные адреса, с которых provider-ansible и runtime подключаются по SSH.
 
 ```sh
