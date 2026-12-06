@@ -412,11 +412,12 @@ Product. Для Action, открытого диалогом поверх кар�
 Action-страницы и продукта. Уведомления исходной Detail-страницы не добавляются.
 Это статические объявления каталога; отдельная история событий не создаётся.
 
-Встроенные примеры IAM настраиваются через `iam.notifications` и
-`iam.pageNotifications.users/groups/roles/bindings`, мониторинга — через
-`monitoring.notifications` и `monitoring.pageNotifications.dashboards/exports/metrics/logs`.
-Каждый ключ страницы содержит такой же массив. Пустой список отключает его.
-Остальные продукты хранят примеры в собственных пакетах каталога.
+Каталог поставляется с пустыми списками уведомлений. Для IAM используйте
+`iam.notifications` и `iam.pageNotifications.users/groups/roles/bindings`.
+Для мониторинга используйте `monitoring.notifications` и
+`monitoring.pageNotifications.dashboards/exports/metrics/logs`. Каждый ключ
+страницы принимает массив сообщений. Для остальных продуктов задавайте
+сообщения в соответствующих каталогах.
 
 ## Управляемые зависимости
 
