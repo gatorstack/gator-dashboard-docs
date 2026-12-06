@@ -102,6 +102,39 @@ Estimated означает пропуск наблюдений, а не подт
 и OpenObserve. Перед передачей диагностических материалов удалите credentials,
 токены, DSN и тела Secret.
 
+## Контроллер Managed MySQL в состоянии `ImagePullBackOff`
+
+Проверьте Helm-релиз `gator-mysql` и Deployment `mysql-controller`. В установке
+с релизом в `gator-dashboard` контроллер работает в `gator-mysql-system`.
+
+```sh
+helm --kube-context "$GATOR_CONTEXT" -n gator-dashboard status gator-mysql
+oc --context "$GATOR_CONTEXT" -n gator-mysql-system get deployment mysql-controller
+oc --context "$GATOR_CONTEXT" -n gator-mysql-system get pods -l app=mysql-controller -o wide
+oc --context "$GATOR_CONTEXT" -n gator-mysql-system describe pods -l app=mysql-controller
+```
+
+Проверьте причину в событиях Pod. Ошибка `lookup` указывает на DNS узла, на котором
+работает kubelet. При `unauthorized` проверьте право чтения пакета. Для закрытого
+registry проверьте ссылку `imagePullSecrets` у Pod или его ServiceAccount. Secret
+должен находиться в namespace контроллера. При `manifest unknown` сверьте наличие
+digest в registry, а при ошибке выбора платформы — архитектуру узла и образа.
+Локальный образ из кэша узла может скрыть ошибку до пересоздания Pod.
+
+Для восстановления используйте образ из проверенного коммита исходного контроллера.
+Убедитесь, что реестр доступен узлам и опубликованный digest содержит образ для
+их платформы, например `linux/amd64`. Закрепите полный `registry/repository@sha256:…`
+в values того же релиза через GitOps. Сравните рендер Helm с текущим манифестом
+и проверьте, что обновление затрагивает только шаблон Pod контроллера. Сохраните
+существующие заказы, данные и привязки к облачным ресурсам.
+
+После синхронизации дождитесь готовности Deployment и сопоставьте digest
+фактически запущенного образа с опубликованным релизом. Для OCI-индекса kubelet
+выбирает манифест платформы, поэтому сверьте и его digest. Проверьте согласование
+тестового заказа с подготовленными сетью и OpenStack ProviderConfig и выполните
+SQL-проверку. У существующего `MySQLCluster` условие `Ready` может сохраняться
+со времени предыдущего успешного согласования.
+
 ## Все сервисы недоступны, но Kubernetes API отвечает
 
 Проверьте `DiskPressure` и причины ожидания или выселения Pod:
