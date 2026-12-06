@@ -11,6 +11,7 @@
 | gator-dashboard | Консоль, generic API/CRD, IAM, chart установки |
 | gator-products | Общая библиотека и пакеты остальных продуктов |
 | gator-compute | Самостоятельный Compute chart и OpenStack integration |
+| gator-mysql | Самостоятельный Helm-чарт каталога Managed MySQL |
 | gator-dex | Dex с Kubernetes User/Group и локальной аутентификацией |
 | gator-openstack-storage | Самостоятельный Cinder snapshot mini-оператор |
 | gator-cost | Адаптер учёта CR и конфигурация биллинга |
@@ -25,8 +26,9 @@
 Сначала установите [консоль](installation.md) и API выбранного провайдера.
 Compute устанавливается из самостоятельного приватного репозитория
 [gatorstack/gator-compute](https://github.com/gatorstack/gator-compute).
-Он включает вычисления, хранение и весь бывший VPC. Остальные пакеты находятся
-в gator-products. Подробные prerequisites и values — в [установке Compute](iaas.md#самостоятельная-установка-compute).
+Он включает вычисления, хранение и весь бывший VPC. Общая библиотека и пакеты
+продуктов находятся в gator-products. Подробные prerequisites и values — в
+[установке Compute](iaas.md#самостоятельная-установка-compute).
 
 ```sh
 helm dependency build --skip-refresh charts/gator-compute
@@ -40,6 +42,41 @@ Chart содержит vendored generic библиотеку и устанавл
 checkout. OpenStack integration — charts/gator-openstack в том же комплекте;
 providers и оператор снимков устанавливаются отдельно. При переносе из старого
 umbrella сначала выполните [передачу ownership](upgrading.md#выделение-compute-в-отдельный-release).
+
+## Установить каталог Managed MySQL
+
+Чарт `gator-mysql-catalog` публикует меню DBaaS, формы и карточки для
+namespaced API `mysql.gatorstack.dev/v1alpha1`. Он устанавливается в namespace
+каталога Dashboard. Перед установкой подготовьте API и рабочий backend Managed
+MySQL, VPC и Compute, а также интеграции биллинга, мониторинга и логов. Форма
+заказа получает сети, подсети и флейворы из native GVK этих продуктов.
+[Репозиторий gator-mysql](https://github.com/gatorstack/gator-mysql)
+
+В `mysql-catalog-values.yaml` укажите зоны и ID опубликованных флейворов из
+того же регионального профиля, который использует backend.
+
+```yaml
+flavorCatalogNamespace: gator-iaas-catalog
+defaultRegion: region-a
+regions:
+  region-a:
+    zones: [zone-a1, zone-a2, zone-a3]
+    flavors:
+      small: example-small-flavor-id
+      medium: example-medium-flavor-id
+```
+
+Из полученного комплекта чартов установите каталог и откройте **DBaaS → Managed MySQL**.
+
+```sh
+helm upgrade --install gator-mysql-catalog charts/gator-mysql-catalog \
+  --kube-context "$GATOR_CONTEXT" --namespace "$CATALOG_NAMESPACE" \
+  -f mysql-catalog-values.yaml --wait
+```
+
+Если каталог уже принадлежит установленному MySQL-релизу, сначала согласуйте
+передачу существующих объектов каталога. Сохраните текущие CRD, заказы и
+облачные ресурсы. Каталог использует готовые API MySQL и их статусы.
 
 ## Настроить главную
 
