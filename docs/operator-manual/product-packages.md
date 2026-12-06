@@ -74,9 +74,30 @@ helm upgrade --install gator-mysql-catalog charts/gator-mysql-catalog \
   -f mysql-catalog-values.yaml --wait
 ```
 
-Если каталог уже принадлежит установленному MySQL-релизу, сначала согласуйте
-передачу существующих объектов каталога. Сохраните текущие CRD, заказы и
-облачные ресурсы. Каталог использует готовые API MySQL и их статусы.
+### Обновить каталог в полном релизе MySQL
+
+Если текущий релиз Helm владеет каталогом, XRD и runtime, обновляйте каталог
+через этот же релиз. Подготовьте полный чарт его установленной версии.
+Команда комплекта `gator-mysql` сохраняет дополнительные привязки старой
+установки и региональные ограничения флейворов. Для генерации требуется
+Python 3 с PyYAML.
+
+```sh
+umask 077
+workdir=$(mktemp -d)
+helm get values "$MYSQL_RELEASE" --kube-context "$GATOR_CONTEXT" \
+  -n "$CATALOG_NAMESPACE" --all -o json | \
+  python3 scripts/legacy-catalog-values.py > "$workdir/catalog-overlay.json"
+helm upgrade "$MYSQL_RELEASE" "$MYSQL_FULL_CHART" --kube-context "$GATOR_CONTEXT" \
+  -n "$CATALOG_NAMESPACE" --reuse-values -f "$workdir/catalog-overlay.json" \
+  --dry-run=server --hide-secret
+```
+
+Сверьте набор объектов с установленным манифестом Helm и проверьте, что diff
+затрагивает только ожидаемые определения каталога. Затем повторите обновление
+без `--dry-run=server --hide-secret` и проверьте UID заказов, Composition
+и дочерних ресурсов. Для выделения каталога в отдельный релиз потребуется
+отдельная передача владения.
 
 ## Настроить главную
 
