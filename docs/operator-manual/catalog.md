@@ -274,6 +274,29 @@ Home использует `x-dashboard-view: project-overview` по умолча
 При изменении существующего ресурса разрешены только явно объявленные отдельные
 ключи metadata: целая карта не заменяется, чтобы не потерять метки контроллеров.
 
+## Настроить блоки главной проекта
+
+В ProductPage с `x-dashboard-view: project-overview` задайте `x-dashboard-overview.sections`. Порядок массива определяет порядок блоков. В `quota.pageRef.name` укажите List-страницу того же продукта. Её ProductResource и `x-dashboard-list.metrics` определяют источник, единицы и поля потребления и лимита. Для удаления блока из обзора уберите его из массива.
+
+```yaml
+x-dashboard-overview:
+  quota:
+    pageRef: {name: home-quotas}
+  sections:
+    - {type: services, title: По сервисам}
+    - {type: attention, title: Требуют внимания}
+    - {type: quota, title: Квоты}
+    - type: guides
+      title: Практические руководства
+      items:
+        - title: Работа с проектами
+          href: https://gatorstack.github.io/gator-dashboard-docs/user-guide/projects/
+```
+
+Дополнительные типы — `promotion`, `preview` и `releaseNotes`. Для промо задайте `description`, `illustration`, дату `until` включительно и при необходимости `example`. Пункты руководств и заметок поддерживают ссылку `href`, краткое описание и иконку; в заметках можно указать дату, в анонсах — подробности.
+
+Чтобы включить ресурс в список проблем, добавьте `inventory` к строке `Product.spec.projectCard.schema.inline.x-dashboard-card.rows`. Например, `status.path: /status/phase` с `status.classes: {Ready: normal, Failed: attention}` относит только `Failed` к проблемным состояниям. Для Kubernetes Conditions можно использовать `conditionType`, `conditionRules` и `fallbackPath`. Пути `regionPath` и `reasonPath` берут регион и краткую причину из самого ресурса. Права чтения списка проверяются для текущего пользователя и проекта.
+
 ## Группированные показатели и региональная разбивка
 
 Для списка показателей вместо обычной таблицы задайте `x-dashboard-list.metrics`.
