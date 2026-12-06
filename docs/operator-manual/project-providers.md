@@ -48,6 +48,7 @@ openstack:
       authURL: https://keystone.example.org/v3
       domainID: default
       memberRoleID: "00000000000000000000000000000001"
+      memberImpliedRoles: [reader]
       serviceSecret: openstack-bootstrap-region-a
       quotas:
         nova: {cores: 10, instances: 5, ram: 32768}
@@ -68,6 +69,8 @@ profiles:
   quota-only-v1:
     quotaTemplates: [compute]
 ```
+
+В каждом регионе проверьте, какие роли наследует `member` в Keystone. Если в них входит `reader`, укажите `memberImpliedRoles: [reader]`, как в примере. При отсутствии унаследованных ролей поле можно опустить. Keystone возвращает полный набор ролей для созданного application credential. При расхождении провайдер сообщит об ошибке изменения неизменяемого поля `roles`.
 
 Укажите `crossplane.serviceAccount`, имена функций и
 `kubernetes.providerServiceAccount` / `kubernetes.providerNamespace`, если они
