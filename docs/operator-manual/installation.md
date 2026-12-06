@@ -222,3 +222,21 @@ oc --context "$GATOR_CONTEXT" -n team-a create token dashboard-reader --duration
 
 Несколько установок Dashboard в одном кластере требуют переиспользования общих
 ClusterRole — [параметры Helm](../reference/helm-values.md).
+
+## Фирменное оформление
+
+В namespace консоли создайте ConfigMap с файлами светлого и тёмного логотипов,
+значком вкладки и таблицей стилей вашей организации. Все четыре файла доступны
+пользователю до входа. Пример команды для подготовленных файлов:
+
+```bash
+kubectl -n gator-dashboard create configmap console-brand \
+  --from-file=logo.svg --from-file=logo-dark.svg \
+  --from-file=favicon.ico --from-file=theme.css
+```
+
+Укажите `brandingConfigMap: console-brand` в values чарта Dashboard. При
+установке через составной чарт этот параметр находится внутри `gator-dashboard`.
+Для изменения цветов задайте семантические CSS-переменные `--primary`,
+`--primary-foreground`, `--accent`, `--ring` в селекторах `html:root`
+и `html.dark`. SVG масштабируются с сохранением пропорций.
