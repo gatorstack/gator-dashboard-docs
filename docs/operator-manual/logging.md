@@ -271,6 +271,8 @@ GET/LIST/UID не являются границей авторизации. В �
 по текущему ресурсу, требующий доступа к его metadata. Подзапросы LogsQL не снимают
 серверные фильтры; ответы проецируются на безопасный allowlist.
 
+Для автоматического подключения S3 в управляемом проекте RGW Account должен иметь метки `s3.gatorstack.dev/bootstrap` с UID namespace и `s3.gatorstack.dev/project-uid` с UID канонического Project. Composition публикует эти метки после проверки обеих идентичностей. Если бакет доступен по S3, но Access logs остаются пустыми, проверьте соответствие этих UID, наличие LogAccess и маршрута для RGW tenant в конфигурации потребителей Kafka.
+
 S3 file ops log содержит qualified tenant/bucket. Маршрутизация определяется по
 проектному tenant бакета, а не вызывающему пользователю. Vector удаляет URI/query
 strings, referrer, headers, credentials и общие daemon/debug сообщения. Записи без
