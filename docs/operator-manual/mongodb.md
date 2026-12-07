@@ -114,3 +114,16 @@ Usage: Run/VM/FIP перед provider/port и private artifacts. Не снима
 автоматическое шардирование коллекций, биллинг, метрики и доставку логов.
 Данные сохраняйте внешними средствами MongoDB с отдельно проверенным восстановлением.
 Состав sharded cluster соответствует [руководству MongoDB](https://www.mongodb.com/docs/v8.0/tutorial/deploy-sharded-cluster-with-keyfile-access-control/).
+
+## Автоматическое подключение новых проектов
+
+Установите `bootstrapProjects: true` в values продукта. Для новых проектов
+выберите Composition, которая помечает namespace меткой
+`bootstrap.gatorstack.dev/openstack=true`, создаёт региональные
+`ProviderConfig` и связывает роли продукта в этом namespace. После этого
+добавлять название каждого проекта в `projectNamespaces` не требуется.
+Ранее перечисленные в `projectNamespaces` проекты продолжают обслуживаться.
+
+Роль `mongodb-project-credentials` разрешает контроллеру читать
+региональные Secret `openstack-ru-msk` и `openstack-ru-spb`. Роль
+`mongodb-project-output` предназначена для Crossplane.
