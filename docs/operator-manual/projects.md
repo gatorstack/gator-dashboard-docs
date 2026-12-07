@@ -3,6 +3,8 @@
 Проект состоит из namespace и объекта `Project` с фиксированным именем `project`.
 Для управляемых проектов включите `projectProvisioning.enabled` в значениях Helm чарта Dashboard и укажите установленную Composition в `projectProvisioning.defaultComposition`. Включите этот профиль в список `projectProvisioning.compositions`. Прежние профили оставьте в списке, пока ими пользуются действующие проекты. Консоль создаёт namespace, канонический Project и ProjectProvisioning. Кнопка создания доступна пользователю с правом create на namespaces. Для завершения операции также требуются get целевой Composition, get namespace и права get/create на Project и ProjectProvisioning. Консоль проверяет их от имени вошедшего пользователя.
 
+При включённом каталоге ролей стандартные viewer, editor и owner через RoleBinding проекта могут прочесть состояние `ProjectProvisioning/project` на главной. Это право действует в namespace назначения. Оно разрешает только get объекта с именем `project`.
+
 Для проекта, созданного и управляемого оператором вручную, можно применить следующий манифест:
 
 ```yaml
