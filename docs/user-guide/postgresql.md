@@ -50,7 +50,9 @@ PostgreSQL на хостах и, для Patroni, TLS через primary endpoint
 кластера не раскрывает пароль. Администратор может назначить созданную вместе
 с заказом Role `postgresql-<идентификатор-заказа>` в namespace проекта.
 
-Сохраните публичный CA сертификат из поля `ca.crt` в файл `postgresql-ca.crt`.
+Нажмите **Копировать: CA сертификат** и сохраните содержимое буфера в файл
+`postgresql-ca.crt`. Кнопка копирует полный PEM с переносами строк для
+`sslmode=verify-full`.
 Для PostgreSQL клиента используйте полученные host, port, username и database:
 
 ```sh
