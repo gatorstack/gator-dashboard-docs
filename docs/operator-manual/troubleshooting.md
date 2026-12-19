@@ -109,7 +109,8 @@ Estimated означает пропуск наблюдений, а не подт
 ```sh
 oc --context "$GATOR_CONTEXT" get nodes
 oc --context "$GATOR_CONTEXT" describe node "$NODE"
-oc --context "$GATOR_CONTEXT" get pods -A
+oc --context "$GATOR_CONTEXT" -n ingress-nginx get pods
+oc --context "$GATOR_CONTEXT" -n gator-dashboard get pods
 oc --context "$GATOR_CONTEXT" -n ingress-nginx describe pod "$INGRESS_POD"
 ```
 
@@ -117,6 +118,32 @@ oc --context "$GATOR_CONTEXT" -n ingress-nginx describe pod "$INGRESS_POD"
 Pod выселяются из-за нехватки `ephemeral-storage`, а новые не назначаются из-за
 taint. При остановке ingress одновременно становятся недоступны сервисы за ним.
 Статус PVC `Bound` подтверждает привязку томов, но не состояние приложений или данных.
+
+Если K3s использует SQLite/Kine, отдельно измерьте `server/db/state.db` и WAL.
+Размер файла не равен объёму действующих объектов. Проверяйте `PRAGMA page_size`,
+`page_count` и `freelist_count` через read-only соединение: живые страницы занимают
+`(page_count - freelist_count) * page_size`, остальные страницы переиспользуются
+SQLite, но без vacuum могут продолжать занимать filesystem. HistoryRecord входит
+в эту базу; удаление его через API само по себе не гарантирует уменьшения файла.
+
+Уплотнение выполняйте в согласованное окно с остановленным K3s. Сохраните
+проверенную логическую копию базы и server token на другом filesystem с доступом
+только root. База содержит Secrets. `VACUUM INTO` позволяет создать компактную
+копию без изменения логических данных; до замены проверьте целостность, все строки,
+BLOB, revisions и sequence IDs. Заменяйте файл только при закрытых соединениях
+и после checkpoint WAL. Не удаляйте строки напрямую из Kine.
+SQLite `auto_vacuum=FULL` возвращает свободные страницы при commit; для уже
+созданной базы включение требует перестроения. Режим добавляет работу при записи
+и не ограничивает живые данные, WAL или журналы приложений.
+См. [K3s backup/restore](https://docs.k3s.io/datastore/backup-restore),
+[SQLite VACUUM](https://www.sqlite.org/lang_vacuum.html) и
+[auto_vacuum](https://www.sqlite.org/pragma.html#pragma_auto_vacuum).
+
+Очистка HistoryRecord и Kubernetes Events — отдельное удаление пользовательской
+истории, выполняемое только по явному запросу через Kubernetes API. Завершённые
+Pod можно удалять отдельно от работающих; ActionInvocation, XR, Secrets и PVC
+в такую очистку не входят. После уплотнения проверьте фактический размер файла,
+а после запуска — автоматическое снятие DiskPressure и готовность приложений.
 
 Проверьте и каталоги Wazuh на data filesystem: manager alerts и alert indices
 могут превысить запросы local-path PVC. Настройки срока и объёма описаны в
@@ -142,6 +169,25 @@ taint. При остановке ingress одновременно становя
 
 После освобождения места kubelet должен сам снять `DiskPressure` и taint.
 Дождитесь запуска компонентов и проверьте HTTPS, вход и сервисы с постоянными томами.
+Если Deployment имеет desired replicas, но после массового сбоя не создаёт Pods,
+проверьте admission endpoints и ReplicaSet events. После восстановления webhook
+повторите rollout только затронутого Deployment, сохраняя образы, replicas и PVC.
+Для входа сначала восстановите ingress и Dex discovery, затем Dashboard: ошибка
+`OIDC discovery failed` при старте консоли может быть следствием недоступного Dex.
+Не отключайте OIDC для обхода этой зависимости.
 Одновременно устраните источник потока сообщений: например, повторные OOM
 оператора истории и ошибки обращений API server к его недоступному webhook.
 Ротация ограничивает журналы, но не исправляет такой отказ.
+
+## Kafka Entity Operator перезапускается при запуске
+
+Сравните startup/liveness events, логи и фактическое CPU time JVM. Если health
+listener ещё не открылся, а JVM не получает времени CPU, задайте requests для
+Topic/User Operator и ограничьте память JVM через container memory limit.
+В профиле logging это `kafka.entityOperator.topicOperator.resources` и
+`kafka.entityOperator.userOperator.resources`. Например, study резервирует
+`100m` CPU и `128Mi` RAM каждому, с memory limit `512Mi`; User Operator получает
+`livenessProbe.initialDelaySeconds: 120`. Readiness продолжает проверять реальное
+состояние. Изменение Entity Operator не требует смены broker version или PVC.
+Проверьте observedGeneration Kafka и готовность обоих контейнеров; один лишь
+запущенный процесс Strimzi не доказывает, что профиль уже применён.
