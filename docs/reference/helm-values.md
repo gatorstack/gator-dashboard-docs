@@ -150,3 +150,24 @@ Secret находится в namespace Dashboard и содержит `token`. UR
 | `managedResources.statusUsers` | Точные usernames writers только status/finalizers |
 | `managedResources.cleanupUsers` | Точные usernames cleanup/DELETE; штатный garbage collector |
 | `managedResources.adminGroups` | Административное исключение; по умолчанию system:masters |
+
+## Agent Gateway в региональном чарте
+
+| Параметр | Назначение |
+| --- | --- |
+| `gateway.enabled` | Включить отдельный шлюз для ВМ, по умолчанию false |
+| `gateway.host` | Единое DNS-имя для WSS, HTTPS, OIDC Client Credentials и аудитории JWT |
+| `gateway.replicas` | От 1 до 32 реплик с отдельными ключами, по умолчанию 3 |
+| `gateway.image`, `gateway.haproxyImage` | Образы шлюза и HAProxy |
+| `gateway.imagePullSecret` | Имя Secret для загрузки образов в gator-gateway |
+| `gateway.ingressNamespace` | Namespace контроллера F5 NGINX |
+| `gateway.clientNamespaces` | Разрешённые внутренние потребители SSH, метрик и состояния |
+| `gateway.logs.enabled` | Включить отдельный поток Vector в OpenObserve, по умолчанию false |
+| `gateway.logs.host`, `port`, `organization`, `stream` | Адрес HTTPS, порт, организация и поток назначения |
+
+Для `gateway.logs.enabled=true` в Secret gateway-logs нужны поля stcp,
+ingest, basic и отдельный секрет oidc для локального клиента журналов.
+Секрет каждого клиента ВМ создаётся при первой загрузке внутри ВМ.
+
+Подготовка ключей, выдача приглашений и проверка маршрутов описаны в
+[руководстве по доступу к ВМ](../operator-manual/agent-gateway.md).
