@@ -7,7 +7,66 @@ title: Установка и эксплуатация мониторинга
 источники, правила владения и сервисные дашборды. Отдельной службы, знающей API
 OpenStack или RGW ради привязки метрик, не требуется.
 
-## Подготовка VictoriaMetrics
+## VictoriaMetrics в региональном стенде Gator
+
+Единый чарт `gator-helm` создаёт namespace `gator-victoriametrics`,
+Deployment `vm-operator`, VMCluster и VMAgent с именем `platform`.
+Оператор работает только в этом namespace. Агент выбирает местные
+VMServiceScrape, в том числе созданные оператором для собственных компонентов,
+и отправляет метрики через vminsert в tenant 0. Для Grafana внутри кластера
+используйте `http://vmselect-platform.gator-victoriametrics.svc:8481/select/0/prometheus`.
+Чарт не публикует эти сервисы через Ingress. Ограничьте доступ к ним в общей сети кластера.
+
+На регион по умолчанию приходится один vmstorage с PVC 20 ГиБ, один vminsert,
+один vmselect и один агент. Нужен StorageClass по умолчанию. Срок хранения
+составляет 30 дней. Размер тома и период задаются в файле региона, например
+
+```yaml
+victoriametrics:
+  retentionPeriod: 30d
+  vmstorage:
+    storage: 20Gi
+```
+
+Данные хранятся в одном экземпляре. Увеличение числа vmstorage распределяет
+данные между узлами. Для резервирования потребуется отдельно настроить репликацию.
+Изменение размера в values само по себе не расширяет существующий PVC в этом режиме оператора.
+
+При первой установке Helm устанавливает CRD. Перед обновлением старого релиза
+проверьте контекст и совместимость общих CRD с другими операторами. Если другой
+оператор уже следит за этим namespace, исключите двойное управление до установки.
+Из корня комплекта после проверки изменений обновите CRD и релиз нужного региона.
+
+```sh
+kubectl --context "$CONTEXT" get storageclass
+kubectl --context "$CONTEXT" apply --server-side -f chart/crds/victoriametrics.yaml
+helm upgrade gator chart --kube-context "$CONTEXT" -f "environments/$REGION.yaml" --wait --timeout 10m
+```
+
+После запуска оператора дождитесь готовности компонентов и статуса Bound у PVC.
+В отдельном терминале откройте локальный порт для проверки чтения.
+
+```sh
+kubectl --context "$CONTEXT" -n gator-victoriametrics get vmcluster,vmagent,vmservicescrape,pods,pvc
+kubectl --context "$CONTEXT" -n gator-victoriametrics port-forward svc/vmselect-platform 8481:8481
+```
+
+Через несколько интервалов сбора запрос должен вернуть серии с `up=1`.
+
+```sh
+curl -fsSG http://127.0.0.1:8481/select/0/prometheus/api/v1/query --data-urlencode 'query=up'
+```
+
+При удалении релиза Helm сохраняет namespace, VMCluster и VMAgent.
+Созданные ими нагрузки могут продолжить работу без оператора. Для управления
+ими восстановите оператор. Перед удалением хранилища сделайте резервную копию.
+
+## Подготовка VictoriaMetrics для проектов
+
+Региональный агент собирает служебные метрики. Для проектной схемы ниже
+нужен оператор, который обслуживает также ресурсы в `monitoring` и namespace
+с учётными данными. Региональный vm-operator их не отслеживает.
+
 
 Установите совместимый VictoriaMetrics Operator, VMCluster и проектный
 VMAgent/VMAuth. В комплекте исходников chart `gator-products/providers/monitoring/chart`
