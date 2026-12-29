@@ -158,8 +158,8 @@ Secret находится в namespace Dashboard и содержит `token`. UR
 | `gateway.enabled` | Включить отдельный шлюз для ВМ, по умолчанию false |
 | `gateway.host` | Единое DNS-имя для WSS, HTTPS, OIDC Client Credentials и аудитории JWT |
 | `gateway.replicas` | От 1 до 32 реплик с отдельными ключами, по умолчанию 3 |
-| `gateway.image`, `gateway.haproxyImage` | Образы шлюза и HAProxy |
-| `gateway.imagePullSecret` | Имя Secret для загрузки образов в gator-gateway |
+| `gateway.image`, `gateway.haproxyImage` | Образы шлюза и HAProxy. По умолчанию шлюз загружается из публичного репозитория docker.io/valerahex/gator-agent-gateway |
+| `gateway.imagePullSecret` | Имя Secret для доступа к закрытому реестру в namespace gator-gateway. Для публичного образа оставьте пустым |
 | `gateway.ingressNamespace` | Namespace контроллера F5 NGINX |
 | `gateway.clientNamespaces` | Разрешённые внутренние потребители SSH, метрик и состояния |
 | `gateway.logs.enabled` | Включить отдельный поток Vector в OpenObserve, по умолчанию false |
